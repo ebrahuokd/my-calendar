@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📅 نظام التقويم والحجوزات الذكي</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); 
+            --card-bg: rgba(30, 41, 59, 0.7); 
+            --accent-color: #6366f1;  
+            --accent-hover: #4f46e5;
+            --text-main: #f8fafc;     
+            --text-muted: #94a3b8;    
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+        }
+
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            margin: 0; 
+            padding: 15px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-main);
+            min-height: 100vh;
+            backdrop-filter: blur(20px);
+        }
+
+        h1 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 800;
+            margin-top: 25px;
+            margin-bottom: 5px;
+            text-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 460px;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .box { 
+            background: var(--card-bg); 
+            padding: 25px 20px; 
+            border-radius: 24px; 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255,255,255,0.1); 
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .box:hover {
+            transform: translateY(-3px);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #ffffff;
+            font-size: 18px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h4 {
+            color: var(--text-main);
+            margin-bottom: 12px;
+            text-align: right;
+            font-size: 15px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            flex: 1;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-align: right;
+        }
+
+        input { 
+            width: 100%; 
+            padding: 14px 16px; 
+            border-radius: 14px; 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            font-size: 15px; 
+            box-sizing: border-box; 
+            background-color: rgba(15, 23, 42, 0.6);
+            color: #ffffff;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        input:focus { 
+            border-color: var(--accent-color); 
+            background-color: rgba(15, 23, 42, 0.8);
+            outline: none; 
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            border-radius: 14px; 
+            background: linear-gradient(135deg, var(--accent-color) 0%, #4f46e5 100%); 
+            color: white; 
+            cursor: pointer; 
+            border: none; 
+            font-size: 16px;
+            font-weight: 600; 
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        button:hover { 
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); 
+            transform: translateY(-1px);
+            box-shadow: 0 12px 25px rgba(99, 102, 241, 0.45);
+        }
+
+        .admin-box { 
+            border: 1px dashed rgba(99, 102, 241, 0.4); 
+            background: rgba(99, 102, 241, 0.05); 
+        }
+
+        .welcome-badge {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 18px;
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            width: auto;
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .btn-logout:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .booking-card { 
+            background: rgba(15, 23, 42, 0.4); 
+            border-right: 4px solid var(--accent-color); 
+            padding: 16px; 
+            margin: 12px 0; 
+            text-align: right; 
+            border-radius: 14px; 
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .booking-card strong {
+            color: #ffffff;
+        }
+
+        .booking-date-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .booking-meta {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        .time-badge {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-top: 4px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-delete {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+            width: auto;
+            padding: 6px 14px;
+            font-size: 12.5px;
+            margin-top: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.15);
+            cursor: pointer;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        #bookings-list {
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        
+        #bookings-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        #bookings-list::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📅 نظام الجدولة الذكي</h1>
+    <div class="subtitle">منصة الحجوزات التزامنية الفورية</div>
+
+    <div class="container">
+        
+        <div id="login-screen" class="box">
+            <h3>🔐 تسجيل الدخول الآمن</h3>
+            <div class="input-group">
+                <input type="text" id="login-username" placeholder="اسم المستخدم">
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-password" placeholder="كلمة المرور">
+            </div>
+            <button onclick="login()">دخول للنظام</button>
+        </div>
+
+        <div id="main-screen" style="display: none;">
+            
+            <div class="welcome-badge">
+                <span id="welcome-text">👋 مرحباً بك</span>
+                <button class="btn-logout" onclick="logout()">خروج 🚪</button>
+            </div>
+            
+            <div id="admin-screen" class="box admin-box" style="display: none;">
+                <h3>🛠️ لوحة الإدارة (المهندس إبراهيم)</h3>
+                <h4>إنشاء مستخدم جديد في السيرفر:</h4>
+                <div class="input-group">
+                    <input type="text" id="new-username" placeholder="اسم المستخدم الجديد">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="new-password" placeholder="الباسوورد الخاص به">
+                </div>
+                <button onclick="createUser()">تفعيل الحساب فوراً</button>
+            </div>
+
+            <div class="box">
+                <h3>✍6; جدولة موعد جديد</h3>
+                
+                <div class="input-group">
+                    <label>تاريخ الحفلة</label>
+                    <input type="date" id="booking-date">
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>⏰ وقت البداية</label>
+                        <input type="time" id="booking-start-time">
+                    </div>
+                    <div class="input-group">
+                        <label>🏁 وقت النهاية</label>
+                        <input type="time" id="booking-end-time">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>مكان المناسبة</label>
+                    <input type="text" id="booking-location" placeholder="📍 مكان المناسبة أو تفاصيلها">
+                </div>
+                
+                <button onclick="bookDate()">تأكيد وإدراج بالجدول</button>
+            </div>
+            
+            <div class="box">
+                <h3>📋 الجداول والالتزامات الحالية</h3>
+                <div id="bookings-list">جاري تحميل المزامنة السحابية...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA6THgNk9kdujS2TrhZMilKay4ClQXaI4w",
+            authDomain: "calendar-web-31169.firebaseapp.com",
+            projectId: "calendar-web-31169",
+            storageBucket: "calendar-web-31169.firebasestorage.app",
+            messagingSenderId: "901457632419",
+            appId: "1:901457632419:web:91a8520af1eaac79d1f316"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        let loggedInUser = "";
+        let userRole = "user";
+        let bookingsListener = null;
+
+        function login() {
+            const uName = document.getElementById('login-username').value.trim();
+            const uPass = document.getElementById('login-password').value;
+
+            if(!uName || !uPass) return alert("الرجاء ملء الحقول المطلوبة!");
+
+            db.collection("users").doc(uName).get().then((doc) => {
+                if (doc.exists && doc.data().password === uPass) {
+                    loggedInUser = uName;
+                    userRole = doc.data().role || "user";
+                    
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('main-screen').style.display = 'block';
+                    document.getElementById('welcome-text').innerHTML = `👤 المبرمج الحالي: <strong>${loggedInUser}</strong>`;
+                    
+                    if (userRole === "admin") {
+                        document.getElementById('admin-screen').style.display = 'block';
+                    } else {
+                        document.getElementById('admin-screen').style.display = 'none';
+                    }
+                    
+                    loadBookings();
+                } else {
+                    alert("اسم المستخدم أو كلمة المرور غير مطابقة!");
+                }
+            }).catch(err => alert("خطأ في الاتصال بالسيرفر السحابي: " + err));
+        }
+
+        function logout() {
+            if(confirm("هل أنت متأكد من تسجيل الخروج؟")) {
+                if(bookingsListener) bookingsListener(); 
+                document.getElementById('main-screen').style.display = 'none';
+                document.getElementById('admin-screen').style.display = 'none';
+                document.getElementById('login-screen').style.display = 'block';
+            }
+        }
+
+        function createUser() {
+            const newName = document.getElementById('new-username').value.trim();
+            const newPass = document.getElementById('new-password').value;
+
+            if(!newName || !newPass) return alert("الرجاء إدخال الاسم والباسوورد");
+
+            db.collection("users").doc(newName).set({ password: newPass, role: "user" }).then(() => {
+                alert(`🚀 تم تفعيل حساب بنجاح أونلاين: ${newName}`);
+                document.getElementById('new-username').value = "";
+                document.getElementById('new-password').value = "";
+            });
+        }
+
+        function bookDate() {
+            const bDate = document.getElementById('booking-date').value;
+            const bStart = document.getElementById('booking-start-time').value;
+            const bEnd = document.getElementById('booking-end-time').value;
+            const bLoc = document.getElementById('booking-location').value.trim();
+
+            if(!bDate || !bStart || !bEnd || !bLoc) return alert("الرجاء ملء التاريخ، الأوقات، والمكان!");
+
+            // حفظ الحجز في الفايربيس (جعلنا المعرف يحتوي التاريخ والوقت لتفادي القفل التام لليوم بالكامل إذا اختلفت الأوقات)
+            const docId = `${bDate}_${bStart.replace(':', '-')}`;
+
+            db.collection("bookings").doc(docId).get().then((doc) => {
+                if(doc.exists) {
+                    alert(`🚨 هذا الوقت محجوز مسبقاً في هذا اليوم!`);
+                } else {
+                    db.collection("bookings").doc(docId).set({
+                        bookedBy: loggedInUser,
+                        location: bLoc,
+                        date: bDate,
+                        startTime: bStart,
+                        endTime: bEnd
+                    }).then(() => {
+                        alert("✅ تم إدراج الجدول بنجاح وتأكيده!");
+                        document.getElementById('booking-location').value = "";
+                        document.getElementById('booking-date').value = "";
+                        document.getElementById('booking-start-time').value = "";
+                        document.getElementById('booking-end-time').value = "";
+                    });
+                }
+            });
+        }
+
+        function loadBookings() {
+            bookingsListener = db.collection("bookings").orderBy("date").onSnapshot((querySnapshot) => {
+                const listDiv = document.getElementById('bookings-list');
+                listDiv.innerHTML = "";
+                
+                if(querySnapshot.empty) {
+                    listDiv.innerHTML = "<p style='color:var(--text-muted); text-align:center;'>لا توجد مواعيد مسجلة حالياً ✨</p>";
+                }
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const deleteBtn = (data.bookedBy === loggedInUser || userRole === "admin")
+                        ? `<button class="btn-delete" onclick="cancelBooking('${doc.id}')">🗑️ إلغاء الجدول</button>` 
+                        : "";
+
+                    listDiv.innerHTML += `
+                        <div class="booking-card">
+                            <div class="booking-date-title">📅 <strong>التاريخ:</strong> ${data.date}</div>
+                            <div class="booking-meta">
+                                ⏱️ <strong>الوقت:</strong> <span class="time-badge">من ${data.startTime} إلى ${data.endTime}</span> <br>
+                                👤 <strong>بواسطة:</strong> ${data.bookedBy} <br>
+                                📍 <strong>المكان:</strong> ${data.location}
+                            </div>
+                            ${deleteBtn}
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function cancelBooking(docId) {
+            if(confirm("هل تريد إلغاء حجز هذا الموعد نهائياً؟")) {
+                db.collection("bookings").doc(docId).delete().then(() => {
+                    alert("تم حذف الموعد بنجاح.");
+                });
+            }
+        }
+    </script>
+</body>
+</html>
